@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CicloTrack Mobile - Panel Administrador</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background-color: #eef3f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+        .mobile-frame {
+            width: 100%;
+            max-width: 410px;
+            height: 780px;
+            background-color: #f4f7f9;
+            border-radius: 38px;
+            box-shadow: 0 20px 45px rgba(16, 42, 67, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #1f2428;
+        }
+        .admin-header {
+            background: linear-gradient(135deg, #87e4ea 0%, #b5f2d8 100%);
+            padding: 18px 16px 14px;
+            text-align: center;
+            color: #162b40;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .admin-header h5 {
+            font-weight: 800;
+            font-size: 1rem;
+            line-height: 1.2;
+            margin: 0;
+            letter-spacing: 0.3px;
+        }
+        .admin-header small {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #2c4a52;
+        }
+        .main-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 14px 6px;
+            background-color: #f4f7f9;
+        }
+        .tab-pill {
+            border-radius: 20px;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            min-height: 36px;
+        }
+        .tab-pill.active {
+            background-color: #16878c;
+            color: white;
+        }
+        .tab-pill.inactive {
+            background-color: transparent;
+            color: #2c3e50;
+        }
+        .badge-count {
+            position: absolute;
+            top: -5px;
+            right: -4px;
+            background-color: #7b8a97;
+            color: white;
+            font-size: 0.65rem;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scroll-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 14px 16px;
+        }
+        .item-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .item-title {
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: #1e293b;
+            margin-bottom: 8px;
+            line-height: 1.25;
+        }
+        .mini-map {
+            width: 96px;
+            height: 76px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #dce6ec;
+            flex-shrink: 0;
+        }
+        .meta-info {
+            font-size: 0.76rem;
+            color: #475569;
+            line-height: 1.45;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+            border-radius: 14px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            color: white;
+        }
+        .status-revision { background-color: #15828e; }
+        .status-pendiente { background-color: #e6a817; }
+        .btn-action {
+            border: none;
+            border-radius: 14px;
+            padding: 5px 11px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 32px;
+        }
+        .btn-validar { background-color: #218838; }
+        .btn-validar:hover { background-color: #19692c; color: white; }
+        .btn-rechazar { background-color: #c82333; }
+        .btn-rechazar:hover { background-color: #a71d2a; color: white; }
+        .filter-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 6px 0 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .filter-chip {
+            padding: 4px 12px;
+            border-radius: 14px;
+            cursor: pointer;
+        }
+        .filter-chip.active {
+            background-color: #16324f;
+            color: white;
+        }
+        .bottom-nav {
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+            display: flex;
+            justify-content: space-around;
+            padding: 6px 0 10px;
+        }
+        .nav-item-btn {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 60px;
+            min-height: 48px;
+            justify-content: center;
+        }
+        .nav-item-btn.active {
+            color: #16878c;
+            font-weight: 800;
+        }
+        .nav-item-btn i {
+            font-size: 1.25rem;
+            margin-bottom: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame">
+        <!-- Cabecera estilo Mockup 07 -->
+        <div class="admin-header">
+            <h5>PANEL DE ADMINISTRACIÓN:<br>RUTAS Y INCIDENTES</h5>
+            <small>Gestor de Rutas: Perfil Administrador</small>
+        </div>
+
+        <!-- Pestañas superiores -->
+        <div class="main-tabs">
+            <button class="tab-pill active" id="btn-tab-rutas" onclick="filtrarVista('todas')">
+                Rutas Pendientes
+            </button>
+            <button class="tab-pill inactive" id="btn-tab-incidentes" onclick="filtrarVista('incidentes')">
+                Incidentes Reportados
+                <span class="badge-count">3</span>
+            </button>
+        </div>
+
+        <!-- Contenido deslizable -->
+        <div class="scroll-content">
+            <!-- Tarjeta 1: Propuesta Ruta Segura Santiago Centro -->
+            <div class="item-card" id="card-1">
+                <div class="item-title">Propuesta: Ruta Segura Santiago Centro (8.4 km)</div>
+                <div class="d-flex gap-2 align-items-center mb-2">
+                    <div id="minimap-1" class="mini-map"></div>
+                    <div class="meta-info">
+                        <div><i class="bi bi-calendar-event me-1"></i> Propuesto: 26 Oct 2026</div>
+                        <div><i class="bi bi-person me-1"></i> Usuario: ciclistaUrbano01</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="status-pill status-revision" id="badge-1">EN REVISIÓN</span>
+                    <div class="d-flex gap-1" id="actions-1">
+                        <button class="btn-action btn-validar" onclick="moderarItem(1, 'APROBADA', '#16878c')">
+                            <i class="bi bi-check-lg"></i> Validar
+                        </button>
+                        <button class="btn-action btn-rechazar" onclick="moderarItem(1, 'RECHAZADA', '#c82333')">
+                            <i class="bi bi-x-lg"></i> Rechazar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros secundarios (Todas / Nuevas / Moderadas) -->
+            <div class="filter-row">
+                <span class="filter-chip active">Todas</span>
+                <span class="filter-chip">Nuevas</span>
+                <span class="filter-chip">Moderadas</span>
+            </div>
+
+            <!-- Tarjeta 2: Reporte de Incidente Av. Pajaritos -->
+            <div class="item-card" id="card-2">
+                <div class="item-title">Reporte de Incidente: Ciclovía Obstruida (Av. Pajaritos)</div>
+                <div class="d-flex gap-2 align-items-center mb-2">
+                    <div id="minimap-2" class="mini-map"></div>
+                    <div class="meta-info">
+                        <div><i class="bi bi-calendar-event me-1"></i> Reporte: Hace 2h</div>
+                        <div><i class="bi bi-cone-striped me-1"></i> Tipo: Construcción</div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="status-pill status-pendiente" id="badge-2">
+                        <i class="bi bi-exclamation-triangle-fill"></i> PENDIENTE
+                    </span>
+                    <div class="d-flex gap-1" id="actions-2">
+                        <button class="btn-action btn-validar" onclick="moderarItem(2, 'VALIDADO', '#218838')">
+                            <i class="bi bi-check-lg"></i> Validar
+                        </button>
+                        <button class="btn-action btn-rechazar" onclick="moderarItem(2, 'RECHAZADO', '#c82333')">
+                            <i class="bi bi-x-lg"></i> Rechazar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta 3: Propuesta Conexión Providencia -->
+            <div class="item-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="item-title mb-1">Propuesta de Ciclovía:<br>Conexión Providencia</div>
+                        <div class="meta-info">
+                            <div><i class="bi bi-calendar-event me-1"></i> Reporte: 24 Oct 2026</div>
+                            <div><i class="bi bi-check-circle me-1 text-success"></i> Índice Seg: 0.91</div>
+                        </div>
+                    </div>
+                    <div class="text-center text-primary">
+                        <div style="background:#0d8abc; color:white; border-radius:50%; width:42px; height:42px; display:flex; align-items:center; justify-content:center; margin:auto;">
+                            <i class="bi bi-cloud-check-fill fs-5"></i>
+                        </div>
+                        <small class="fw-bold text-dark" style="font-size:0.72rem;">Aprobada</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de navegación inferior (Mockup 07) -->
+        <div class="bottom-nav">
+            <a href="{% url 'mapa_principal' %}" class="nav-item-btn">
+                <i class="bi bi-map"></i>
+                <span>Mapa</span>
+            </a>
+            <a href="{% url 'panel_admin' %}" class="nav-item-btn active">
+                <i class="bi bi-signpost-split-fill"></i>
+                <span>Rutas</span>
+            </a>
+            <a href="#" class="nav-item-btn" onclick="filtrarVista('incidentes'); return false;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>Incidentes</span>
+            </a>
+            <a href="{% url 'logout' %}" class="nav-item-btn text-danger">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Salir</span>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Mini-mapa 1: Propuesta Ruta Segura Santiago Centro
+        const m1 = L.map('minimap-1', { zoomControl: false, attributionControl: false }).setView([-33.4489, -70.6693], 13);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(m1);
+        L.polyline([[-33.452, -70.675], [-33.446, -70.670], [-33.445, -70.662], [-33.451, -70.664], [-33.452, -70.675]], {color: '#169c9e', weight: 4}).addTo(m1);
+
+        // Mini-mapa 2: Reporte Incidente Av. Pajaritos
+        const m2 = L.map('minimap-2', { zoomControl: false, attributionControl: false }).setView([-33.4850, -70.7500], 14);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(m2);
+        L.polyline([[-33.488, -70.753], [-33.485, -70.750], [-33.482, -70.746]], {color: '#198754', weight: 4}).addTo(m2);
+        L.circleMarker([-33.485, -70.750], {color: '#dc3545', fillColor: '#dc3545', fillOpacity: 1, radius: 6}).addTo(m2);
+
+        // Interacción de validación/rechazo (CU-07 / CU-08)
+        function moderarItem(id, nuevoEstado, color) {
+            const badge = document.getElementById('badge-' + id);
+            const actions = document.getElementById('actions-' + id);
+            badge.textContent = nuevoEstado;
+            badge.style.backgroundColor = color;
+            actions.innerHTML = '<span class="small fw-bold text-muted"><i class="bi bi-check2-all"></i> Auditado</span>';
+        }
+
+        function filtrarVista(tipo) {
+            const btnRutas = document.getElementById('btn-tab-rutas');
+            const btnInc = document.getElementById('btn-tab-incidentes');
+            if (tipo === 'incidentes') {
+                btnInc.className = 'tab-pill active';
+                btnRutas.className = 'tab-pill inactive';
+            } else {
+                btnRutas.className = 'tab-pill active';
+                btnInc.className = 'tab-pill inactive';
+            }
+        }
+    </script>
+</body>
+</html>

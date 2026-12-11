@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CicloTrack Mobile - Historial de Recorridos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background-color: #eef3f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+        .mobile-frame {
+            width: 100%;
+            max-width: 410px;
+            min-height: 760px;
+            background: #f4f7f9;
+            border-radius: 38px;
+            box-shadow: 0 20px 45px rgba(16, 42, 67, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #1f2428;
+        }
+        .header-historial {
+            background: linear-gradient(135deg, #87e4ea 0%, #c9f4e4 100%);
+            padding: 22px 16px 16px;
+            text-align: center;
+        }
+        .header-historial h5 {
+            font-weight: 800;
+            color: #16324f;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+        .filter-pills {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 14px 6px;
+            background: #f4f7f9;
+        }
+        .filter-btn {
+            border: none;
+            background: transparent;
+            color: #4a5568;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-btn.active {
+            background-color: #16324f;
+            color: #ffffff;
+        }
+        .rides-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 14px 16px;
+        }
+        .ride-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e6eef2;
+        }
+        .ride-title {
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: #16324f;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .ride-body {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .ride-thumb {
+            width: 82px;
+            height: 76px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #dce6ec;
+            flex-shrink: 0;
+        }
+        .ride-stats {
+            font-size: 0.78rem;
+            color: #2d3748;
+            line-height: 1.45;
+        }
+        .ride-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f4f7;
+        }
+        .sync-badge {
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .sync-ok { color: #28a745; }
+        .sync-pending { color: #e0a800; }
+        .btn-detalle {
+            background-color: #169c9e;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            padding: 5px 14px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .btn-detalle:hover {
+            background-color: #128284;
+            color: white;
+        }
+        .bottom-nav {
+            background: #ffffff;
+            border-top: 1px solid #e2ecef;
+            display: flex;
+            justify-content: space-around;
+            padding: 6px 0;
+        }
+        .nav-item-btn {
+            color: #6c757d;
+            text-decoration: none;
+            font-size: 0.72rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            min-width: 64px;
+        }
+        .nav-item-btn.active {
+            color: #169c9e;
+            font-weight: 700;
+        }
+        .nav-item-btn i {
+            font-size: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame">
+        <!-- Cabecera -->
+        <div class="header-historial">
+            <h5 class="mb-0">HISTORIAL DE RECORRIDOS</h5>
+            <div class="small fw-semibold text-dark">CicloTrack Mobile</div>
+        </div>
+
+        <!-- Filtros superiores -->
+        <div class="filter-pills">
+            <button type="button" class="filter-btn active" onclick="filtrar('todos', this)">Todos</button>
+            <button type="button" class="filter-btn" onclick="filtrar('mes', this)">Último Mes</button>
+            <button type="button" class="filter-btn" onclick="filtrar('largos', this)">Más Largos</button>
+        </div>
+
+        <!-- Listado de recorridos desde SQLite3 -->
+        <div class="rides-list" id="lista-recorridos">
+            {% if recorridos %}
+                {% for ride in recorridos %}
+                <div class="ride-card" data-distancia="{{ ride.distancia_km }}" data-fecha="{{ ride.fecha|date:'Y-m-d' }}">
+                    <div class="ride-title">{{ ride.titulo }}</div>
+                    <div class="ride-body">
+                        <div class="ride-thumb" id="mini-map-{{ forloop.counter }}"></div>
+                        <div class="ride-stats">
+                            <div><i class="bi bi-calendar3 text-secondary me-1"></i> {{ ride.fecha|date:"d M Y" }}</div>
+                            <div>Distancia: <strong>{{ ride.distancia_km }} km</strong></div>
+                            <div>Duración: <strong>{{ ride.duracion_min }} min</strong></div>
+                            <div>Prom. Cadencia: <strong>{{ ride.cadencia_promedio }} RPM</strong></div>
+                        </div>
+                    </div>
+                    <div class="ride-footer">
+                        {% if ride.estado_sincronizacion == 'sincronizado' %}
+                            <span class="sync-badge sync-ok"><i class="bi bi-cloud-check-fill fs-6"></i> Sincronizado</span>
+                        {% else %}
+                            <span class="sync-badge sync-pending"><i class="bi bi-arrow-repeat fs-6"></i> Sincronizando...</span>
+                        {% endif %}
+                        <button type="button" class="btn-detalle"
+                                onclick="alert('Detalle del recorrido:\n• Título: {{ ride.titulo|escapejs }}\n• Distancia: {{ ride.distancia_km }} km\n• Velocidad media: {{ ride.velocidad_media }} km/h\n• Índice de seguridad: {{ ride.indice_seguridad }}')">
+                            VER DETALLE
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- Historial vacío -->
+                <div class="text-center py-5 px-3">
+                    <i class="bi bi-bicycle text-muted" style="font-size: 3.5rem;"></i>
+                    <h6 class="fw-bold text-dark mt-3">Aún no tienes recorridos</h6>
+                    <p class="small text-muted mb-4">Inicia tu primer trayecto seguro para registrar tus métricas GPS y cadencia en SQLite3.</p>
+                    <a href="{% url 'mapa_principal' %}" class="btn btn-sm text-white fw-bold px-4 py-2 rounded-pill" style="background-color: #169c9e;">
+                        Explorar Mapa y Rutas
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Barra inferior (sin referencia a rutas.html) -->
+        <div class="bottom-nav">
+            <a href="{% url 'mapa_principal' %}" class="nav-item-btn">
+                <i class="bi bi-map"></i>
+                <span>Mapa</span>
+            </a>
+            <a href="{% url 'tracking_activo' %}" class="nav-item-btn">
+                <i class="bi bi-record-circle"></i>
+                <span>Activo</span>
+            </a>
+            <a href="{% url 'historial' %}" class="nav-item-btn active">
+                <i class="bi bi-bicycle"></i>
+                <span>Rides</span>
+            </a>
+            <a href="{% url 'logout' %}" class="nav-item-btn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Salir</span>
+            </a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Renderizar miniaturas de mapa con ArcGIS (sin bloqueo de API Key)
+        document.querySelectorAll('.ride-thumb').forEach((el) => {
+            const miniMap = L.map(el.id, {
+                zoomControl: false,
+                attributionControl: false,
+                dragging: false,
+                scrollWheelZoom: false,
+                doubleClickZoom: false,
+                boxZoom: false
+            }).setView([-33.4489, -70.6693], 13);
+
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 18
+            }).addTo(miniMap);
+
+            const traza = [
+                [-33.4520, -70.6750],
+                [-33.4489, -70.6693],
+                [-33.4450, -70.6610]
+            ];
+            L.polyline(traza, { color: '#169c9e', weight: 4 }).addTo(miniMap);
+        });
+
+        // Filtro interactivo de tarjetas (Todos, Último Mes y Más Largos)
+        function filtrar(tipo, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const hoy = new Date();
+            const hace30Dias = new Date();
+            hace30Dias.setDate(hoy.getDate() - 30);
+
+            document.querySelectorAll('.ride-card').forEach(card => {
+                const dist = parseFloat(card.dataset.distancia) || 0;
+                const fechaRide = new Date(card.dataset.fecha + 'T00:00:00');
+
+                if (tipo === 'largos' && dist < 10) {
+                    card.style.display = 'none';
+                } else if (tipo === 'mes' && fechaRide < hace30Dias) {
+                    card.style.display = 'none';
+                } else {
+                    card.style.display = 'block';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

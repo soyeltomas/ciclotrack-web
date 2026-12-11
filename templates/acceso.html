@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CicloTrack Mobile - Acceso</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #eef3f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+        .mobile-frame {
+            width: 100%;
+            max-width: 410px;
+            min-height: 760px;
+            background: linear-gradient(180deg, #87e4ea 0%, #c9f4e4 45%, #e4f7f5 100%);
+            border-radius: 38px;
+            box-shadow: 0 20px 45px rgba(16, 42, 67, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #1f2428;
+        }
+        .header-brand {
+            padding: 36px 20px 24px;
+            text-align: center;
+        }
+        .brand-title {
+            font-weight: 800;
+            font-style: italic;
+            font-size: 1.65rem;
+            color: #1b365d;
+            line-height: 1;
+            margin-top: 6px;
+        }
+        .brand-subtitle {
+            font-weight: 700;
+            font-style: italic;
+            font-size: 0.95rem;
+            color: #167a84;
+            margin-left: 55px;
+        }
+        .welcome-sheet {
+            background-color: #f4fbfb;
+            border-top-left-radius: 32px;
+            border-top-right-radius: 32px;
+            flex: 1;
+            padding: 22px 22px 28px;
+            display: flex;
+            flex-direction: column;
+        }
+        .welcome-title {
+            text-align: center;
+            font-weight: 800;
+            color: #2c3e50;
+            letter-spacing: 0.8px;
+            font-size: 1.35rem;
+            margin-bottom: 18px;
+        }
+        .auth-card {
+            background: #ffffff;
+            border-radius: 22px;
+            box-shadow: 0 8px 24px rgba(22, 156, 158, 0.08);
+            overflow: hidden;
+        }
+        .auth-tabs {
+            display: flex;
+            background-color: #dff3f3;
+        }
+        .auth-tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 13px 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #2c4a52;
+            transition: all 0.2s;
+            min-height: 48px;
+        }
+        .auth-tab-btn.active {
+            background-color: #169c9e;
+            color: #ffffff;
+            border-top-right-radius: 18px;
+            border-bottom-right-radius: 18px;
+        }
+        .auth-tab-btn.register-tab.active {
+            border-radius: 18px 0 0 18px;
+        }
+        .auth-body {
+            padding: 22px 20px 24px;
+        }
+        .input-line-group {
+            display: flex;
+            align-items: center;
+            border-bottom: 1.5px solid #d5e3e6;
+            padding-bottom: 6px;
+            margin-top: 4px;
+        }
+        .input-line-group:focus-within {
+            border-bottom-color: #169c9e;
+        }
+        .input-line-group i {
+            color: #7b8a97;
+            font-size: 1.15rem;
+            margin-right: 10px;
+        }
+        .input-line-group input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 0.92rem;
+            color: #2c3e50;
+            background: transparent;
+            padding: 4px 0;
+        }
+        .btn-ciclo-pill {
+            background-color: #169c9e;
+            color: white;
+            border-radius: 25px;
+            min-height: 48px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            letter-spacing: 0.5px;
+            width: 100%;
+            border: none;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(22, 156, 158, 0.28);
+        }
+        .btn-ciclo-pill:hover {
+            background-color: #128284;
+            color: white;
+        }
+        .divider-text {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #5c6f7b;
+            font-size: 0.8rem;
+            margin: 18px 0 14px;
+        }
+        .divider-text::before, .divider-text::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #d5e3e6;
+        }
+        .divider-text:not(:empty)::before { margin-right: .75em; }
+        .divider-text:not(:empty)::after { margin-left: .75em; }
+        .social-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid #e2ecef;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin: 0 8px;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .social-btn:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame">
+        <div class="header-brand">
+            <svg width="95" height="58" viewBox="0 0 120 75" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="34" cy="52" r="14" stroke="#1b365d" stroke-width="4" fill="#87e4ea"/>
+                <circle cx="34" cy="52" r="5" fill="#169c9e"/>
+                <circle cx="82" cy="52" r="14" stroke="#1b365d" stroke-width="4" fill="#ffffff"/>
+                <path d="M34 52L52 30H72L82 52M52 30L60 52H34" stroke="#169c9e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="62" cy="14" r="6" fill="#1b365d"/>
+                <path d="M58 21L48 33L58 41L55 53" stroke="#28a745" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M98 14C91.9 14 87 18.9 87 25C87 33.2 98 44 98 44C98 44 109 33.2 109 25C109 18.9 104.1 14 98 14Z" fill="#f36f45"/>
+                <circle cx="98" cy="25" r="4" fill="white"/>
+            </svg>
+            <div class="brand-title">CicloTrack</div>
+            <div class="brand-subtitle">Mobile</div>
+        </div>
+
+        <div class="welcome-sheet">
+            <div class="welcome-title">BIENVENIDO</div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-danger py-2 px-3 text-center small rounded-3 mb-3">
+                        <i class="bi bi-exclamation-circle-fill me-1"></i> {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="auth-card">
+                <div class="auth-tabs" role="tablist">
+                    <button class="auth-tab-btn {% if pestana_activa != 'registro' %}active{% endif %}"
+                            id="tab-login" type="button" onclick="cambiarPestana('login')">
+                        INICIAR SESIÓN
+                    </button>
+                    <button class="auth-tab-btn register-tab {% if pestana_activa == 'registro' %}active{% endif %}"
+                            id="tab-registro" type="button" onclick="cambiarPestana('registro')">
+                        REGISTRARSE
+                    </button>
+                </div>
+
+                <div class="auth-body">
+                    <form id="form-login" method="POST" style="display: {% if pestana_activa != 'registro' %}block{% else %}none{% endif %};" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="login">
+
+                        <div class="mb-3">
+                            <label class="small fw-bold text-dark">Correo Electrónico</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-envelope-fill"></i>
+                                <input type="email" name="email" placeholder="ejemplo@correo.com" required>
+                            </div>
+                            {% if form_login.email.errors %}
+                                <div class="text-danger small mt-1">{{ form_login.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="small fw-bold text-dark">Contraseña</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-lock-fill"></i>
+                                <input type="password" id="login-pass" name="password" placeholder="••••••••" required>
+                                <i class="bi bi-eye-slash-fill m-0" style="cursor:pointer;" onclick="togglePass('login-pass', this)"></i>
+                            </div>
+                            {% if form_login.password.errors %}
+                                <div class="text-danger small mt-1">{{ form_login.password.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-end mb-3">
+                            <a href="#" class="small text-muted text-decoration-underline" onclick="alert('Recuperación de contraseña disponible en versión completa.'); return false;">
+                                Olvidé mi contraseña
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn btn-ciclo-pill">
+                            INICIAR SESIÓN
+                        </button>
+
+                        <div class="divider-text">O inicia sesión con</div>
+
+                        <div class="text-center">
+                            <button type="button" class="social-btn" title="Google" onclick="alert('Inicio con Google disponible en producción.')"><i class="bi bi-google text-danger"></i></button>
+                            <button type="button" class="social-btn" title="Facebook" onclick="alert('Inicio con Facebook disponible en producción.')"><i class="bi bi-facebook text-primary"></i></button>
+                            <button type="button" class="social-btn" title="Apple" onclick="alert('Inicio con Apple disponible en producción.')"><i class="bi bi-apple text-dark"></i></button>
+                        </div>
+                    </form>
+
+                    <form id="form-registro" method="POST" style="display: {% if pestana_activa == 'registro' %}block{% else %}none{% endif %};" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="registro">
+
+                        <div class="mb-3">
+                            <label class="small fw-bold text-dark">Nombre de Usuario</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-person-fill"></i>
+                                <input type="text" name="username" placeholder="ciclistaUrbano01" required>
+                            </div>
+                            {% if form_registro.username.errors %}
+                                <div class="text-danger small mt-1">{{ form_registro.username.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small fw-bold text-dark">Correo Electrónico</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-envelope-fill"></i>
+                                <input type="email" name="email" placeholder="ejemplo@correo.com" required>
+                            </div>
+                            {% if form_registro.email.errors %}
+                                <div class="text-danger small mt-1">{{ form_registro.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="small fw-bold text-dark">Contraseña (mín. 8 caracteres)</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-lock-fill"></i>
+                                <input type="password" id="reg-pass1" name="password1" placeholder="••••••••" required>
+                                <i class="bi bi-eye-slash-fill m-0" style="cursor:pointer;" onclick="togglePass('reg-pass1', this)"></i>
+                            </div>
+                            {% if form_registro.password1.errors %}
+                                <div class="text-danger small mt-1">{{ form_registro.password1.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="small fw-bold text-dark">Confirmar Contraseña</label>
+                            <div class="input-line-group">
+                                <i class="bi bi-shield-lock-fill"></i>
+                                <input type="password" id="reg-pass2" name="password2" placeholder="••••••••" required>
+                                <i class="bi bi-eye-slash-fill m-0" style="cursor:pointer;" onclick="togglePass('reg-pass2', this)"></i>
+                            </div>
+                            {% if form_registro.password2.errors %}
+                                <div class="text-danger small mt-1">{{ form_registro.password2.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <button type="submit" class="btn btn-ciclo-pill">
+                            CREAR CUENTA
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center mt-auto pt-3 small text-dark" id="footer-switch">
+                {% if pestana_activa == 'registro' %}
+                    ¿Ya tienes cuenta? <a href="#" class="fw-bold text-decoration-underline" style="color: #169c9e;" onclick="cambiarPestana('login'); return false;">Inicia sesión</a>
+                {% else %}
+                    ¿No tienes cuenta? <a href="#" class="fw-bold text-decoration-underline" style="color: #169c9e;" onclick="cambiarPestana('registro'); return false;">Regístrate</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function cambiarPestana(tab) {
+            const formLogin = document.getElementById('form-login');
+            const formReg = document.getElementById('form-registro');
+            const btnLogin = document.getElementById('tab-login');
+            const btnReg = document.getElementById('tab-registro');
+            const footer = document.getElementById('footer-switch');
+
+            if (tab === 'login') {
+                formLogin.style.display = 'block';
+                formReg.style.display = 'none';
+                btnLogin.classList.add('active');
+                btnReg.classList.remove('active');
+                footer.innerHTML = '¿No tienes cuenta? <a href="#" class="fw-bold text-decoration-underline" style="color: #169c9e;" onclick="cambiarPestana(\'registro\'); return false;">Regístrate</a>';
+            } else {
+                formLogin.style.display = 'none';
+                formReg.style.display = 'block';
+                btnLogin.classList.remove('active');
+                btnReg.classList.add('active');
+                footer.innerHTML = '¿Ya tienes cuenta? <a href="#" class="fw-bold text-decoration-underline" style="color: #169c9e;" onclick="cambiarPestana(\'login\'); return false;">Inicia sesión</a>';
+            }
+        }
+
+        function togglePass(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('bi-eye-slash-fill', 'bi-eye-fill');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('bi-eye-fill', 'bi-eye-slash-fill');
+            }
+        }
+    </script>
+</body>
+</html>

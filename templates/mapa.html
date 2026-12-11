@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CicloTrack Mobile - Mapa Principal</title>
+    <!-- Bootstrap 5.3 CSS e Iconos -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            background-color: #eef3f5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            margin: 0;
+        }
+        .mobile-frame {
+            width: 100%;
+            max-width: 410px;
+            height: 780px;
+            background-color: #ffffff;
+            border-radius: 38px;
+            box-shadow: 0 20px 45px rgba(16, 42, 67, 0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #1f2428;
+            position: relative;
+        }
+        .top-header {
+            background: linear-gradient(90deg, #87e4ea 0%, #a8f0c6 100%);
+            padding: 16px 14px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 1050;
+            position: relative;
+        }
+        .header-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .menu-btn {
+            background: transparent;
+            border: none;
+            color: #1b365d;
+            font-size: 1.5rem;
+            padding: 4px;
+            min-width: 44px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .search-pill {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            flex: 1;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            min-height: 44px;
+            position: relative;
+        }
+        .search-pill i {
+            color: #5c6f7b;
+            margin-right: 8px;
+        }
+        .search-pill span {
+            font-weight: 700;
+            color: #1b365d;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            margin-right: 6px;
+        }
+        .search-pill input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 0.85rem;
+            color: #2c3e50;
+            background: transparent;
+        }
+        /* Barra horizontal de lugares guardados */
+        .saved-places-bar {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+        }
+        .saved-places-bar::-webkit-scrollbar {
+            display: none;
+        }
+        .place-chip {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(27, 54, 93, 0.14);
+            border-radius: 16px;
+            padding: 4px 11px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #1b365d;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.12s ease;
+        }
+        .place-chip:hover {
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+        .place-chip.add-chip {
+            background: rgba(27, 54, 93, 0.1);
+            border-style: dashed;
+        }
+
+        /* Autocompletado flotante */
+        .autocomplete-list {
+            position: absolute;
+            top: 68px;
+            left: 14px;
+            right: 14px;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(16, 42, 67, 0.18);
+            z-index: 1100;
+            overflow: hidden;
+            display: none;
+            border: 1px solid #e2ecef;
+        }
+        .autocomplete-item {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f8;
+            cursor: pointer;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .autocomplete-item:last-child { border-bottom: none; }
+        .autocomplete-item:hover { background: #f0f9f9; }
+
+        .map-wrapper {
+            position: relative;
+            flex: 1;
+            width: 100%;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        /* Tarjeta de ruta y telemetría en vivo */
+        .route-card {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            z-index: 950;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(6px);
+            border-radius: 18px;
+            padding: 12px 14px;
+            box-shadow: 0 8px 20px rgba(16, 42, 67, 0.16);
+            border: 1px solid #d9ecec;
+            display: none;
+        }
+        .route-card.visible {
+            display: block;
+            animation: slideDown 0.25s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .route-pill-btn {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            border: 1px solid #d0e2e2;
+            background: #f8fbfb;
+            color: #2c3e50;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .route-pill-btn.active {
+            background: #169c9e;
+            color: #ffffff;
+            border-color: #169c9e;
+        }
+        /* Controles del mapa */
+        .map-controls-left {
+            position: absolute;
+            bottom: 18px;
+            left: 14px;
+            z-index: 900;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .zoom-box {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .zoom-btn {
+            width: 42px;
+            height: 42px;
+            border: none;
+            background: #ffffff;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .zoom-btn:first-child { border-bottom: 1px solid #e9ecef; }
+        .zoom-btn:hover, .compass-btn:hover, .recenter-btn:hover { background: #f1f8f8; }
+        .compass-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: none;
+            background: #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            color: #2c3e50;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .map-controls-right {
+            position: absolute;
+            bottom: 18px;
+            right: 14px;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .report-btn {
+            background: #ff9800;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 0 12px;
+            height: 40px;
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.35);
+            font-size: 0.82rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .report-btn:hover { background: #e68900; }
+        .recenter-btn {
+            background: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 0 14px;
+            height: 42px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .user-location-label {
+            background: #ffffff;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.78rem;
+            color: #1b365d;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+            white-space: nowrap;
+            border: 1px solid #e2ecef;
+        }
+        .bottom-nav {
+            background: #ffffff;
+            border-top: 1px solid #e6ecef;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 4px 12px;
+            z-index: 1000;
+        }
+        .nav-item-btn {
+            text-decoration: none;
+            color: #5c6f7b;
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 68px;
+            min-height: 48px;
+            gap: 2px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+        .nav-item-btn i { font-size: 1.25rem; }
+        .nav-item-btn.active { color: #169c9e; }
+
+        /* Superposición y scroll correcto dentro del marco móvil */
+        .mobile-frame .offcanvas {
+            position: absolute;
+            z-index: 1200 !important;
+            height: 100%;
+        }
+        .mobile-frame .offcanvas-bottom {
+            height: 75%;
+        }
+        .mobile-frame .offcanvas-backdrop {
+            position: absolute;
+            z-index: 1150 !important;
+        }
+        .mobile-frame .offcanvas-body {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .option-list-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #1b365d;
+            font-weight: 600;
+            font-size: 0.88rem;
+            background: #f8fbfc;
+            border: 1px solid #e6eef2;
+            margin-bottom: 8px;
+            transition: background 0.15s;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+        .option-list-item:hover {
+            background: #e6f6f6;
+            color: #169c9e;
+        }
+        .option-list-item i {
+            font-size: 1.15rem;
+            color: #169c9e;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-frame" id="appFrame">
+        <!-- Barra superior -->
+        <div class="top-header">
+            <div class="header-row">
+                <!-- CÍRCULO ROJO: Abre las opciones generales de la app -->
+                <button class="menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuOpciones" title="Opciones de la App">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="search-pill">
+                    <i class="bi bi-search" style="cursor:pointer;" onclick="buscarYRutear()"></i>
+                    <span>CicloTrack:</span>
+                    <input type="text" id="input-destino" autocomplete="off" placeholder="Buscar calle o lugar..." oninput="manejarAutocompletado()" onkeypress="if(event.key==='Enter') buscarYRutear()">
+                </div>
+            </div>
+
+            <!-- Chips de lugares guardados -->
+            <div class="saved-places-bar" id="barra-lugares-guardados"></div>
+        </div>
+
+        <!-- Lista desplegable de autocompletado -->
+        <div id="lista-autocompletado" class="autocomplete-list"></div>
+
+        <!-- Mapa Principal -->
+        <div class="map-wrapper">
+            <!-- Tarjeta de ruta y telemetría en vivo -->
+            <div id="tarjeta-ruta" class="route-card">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div style="overflow: hidden; flex: 1;">
+                        <h6 class="fw-bold mb-0 text-dark text-truncate" id="ruta-titulo">Calculando...</h6>
+                        <small class="text-muted" id="ruta-detalle">Buscando calles...</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" id="btn-guardar-destino" class="btn btn-outline-warning btn-sm py-0 px-2 rounded-pill text-dark fw-semibold" style="font-size:0.75rem; display:none;" onclick="abrirModalGuardarDestino()" title="Guardar este sitio">
+                            <i class="bi bi-bookmark-plus"></i> Guardar
+                        </button>
+                        <button type="button" class="btn-close btn-sm" onclick="limpiarRuta()" aria-label="Cerrar"></button>
+                    </div>
+                </div>
+
+                <!-- Selector de rutas alternativas -->
+                <div id="selector-alternativas" class="d-flex gap-2 mb-2" style="display:none !important;"></div>
+
+                <!-- Barra de telemetría cuando el viaje está activo -->
+                <div id="panel-telemetria" class="bg-light rounded-3 p-2 mb-2 d-flex justify-content-around text-center" style="display:none !important;">
+                    <div>
+                        <div class="fw-bold text-primary" id="tel-velocidad">0 km/h</div>
+                        <small class="text-muted" style="font-size:0.7rem;">Velocidad</small>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-dark" id="tel-tiempo">00:00</div>
+                        <small class="text-muted" style="font-size:0.7rem;">Tiempo</small>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-success" id="tel-restante">0.0 km</div>
+                        <small class="text-muted" style="font-size:0.7rem;">Restante</small>
+                    </div>
+                </div>
+
+                <!-- Botones de acción de navegación -->
+                <div id="botones-navegacion" class="d-flex gap-2" style="display:none !important;">
+                    <button type="button" id="btn-iniciar-viaje" class="btn btn-success btn-sm flex-fill fw-bold rounded-pill" onclick="iniciarNavegacion(false)">
+                        <i class="bi bi-play-fill"></i> Iniciar GPS
+                    </button>
+                    <button type="button" id="btn-simular-viaje" class="btn btn-outline-primary btn-sm fw-bold rounded-pill" onclick="iniciarNavegacion(true)" title="Simular avance en mapa">
+                        <i class="bi bi-fast-forward-fill"></i> Simular
+                    </button>
+                    <a id="btn-ir-tracking-django" href="{% url 'tracking_activo' %}" class="btn btn-outline-dark btn-sm fw-bold rounded-pill" title="Abrir pantalla de tracking">
+                        <i class="bi bi-speedometer2"></i>
+                    </a>
+                    <button type="button" id="btn-detener-viaje" class="btn btn-danger btn-sm flex-fill fw-bold rounded-pill" style="display:none;" onclick="finalizarNavegacion(true)">
+                        <i class="bi bi-stop-fill"></i> Terminar Viaje
+                    </button>
+                </div>
+            </div>
+
+            <div id="map"></div>
+
+            <!-- Controles flotantes inferiores izquierda -->
+            <div class="map-controls-left">
+                <div class="zoom-box">
+                    <button type="button" class="zoom-btn" onclick="map.zoomIn()" title="Acercar">+</button>
+                    <button type="button" class="zoom-btn" onclick="map.zoomOut()" title="Alejar">−</button>
+                </div>
+                <button type="button" class="compass-btn" onclick="usarGPSReal()" title="Actualizar mi GPS">
+                    <i class="bi bi-cursor"></i>
+                </button>
+            </div>
+
+            <!-- Controles flotantes inferiores derecha: Reportar + Re-center -->
+            <div class="map-controls-right">
+                <button type="button" class="report-btn" data-bs-toggle="offcanvas" data-bs-target="#panelReportes">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Reportar
+                </button>
+                <button type="button" class="recenter-btn" onclick="centrarUbicacion()">
+                    <i class="bi bi-chevron-expand"></i> re-center
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de navegación inferior -->
+        <div class="bottom-nav">
+            <a href="{% url 'mapa_principal' %}" class="nav-item-btn active">
+                <i class="bi bi-map-fill"></i>
+                <span>Mapa</span>
+            </a>
+            <a href="{% url 'tracking_activo' %}" class="nav-item-btn">
+                <i class="bi bi-record-circle"></i>
+                <span>Activo</span>
+            </a>
+            <a href="{% url 'historial' %}" class="nav-item-btn">
+                <i class="bi bi-bicycle"></i>
+                <span>Rides</span>
+            </a>
+            <!-- CÍRCULO NARANJO: Abre exclusivamente el Perfil del Usuario -->
+            <button type="button" class="nav-item-btn" data-bs-toggle="offcanvas" data-bs-target="#panelPerfil" onclick="actualizarEstadisticasPerfil(); renderizarListaLugaresEnPerfil();">
+                <i class="bi bi-person-circle"></i>
+                <span>Perfil</span>
+            </button>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 1. PANEL LATERAL IZQUIERDO: OPCIONES DE LA APP (Círculo Rojo) -->
+        <!-- ========================================================= -->
+        <div class="offcanvas offcanvas-start" tabindex="-1" id="menuOpciones" style="max-width: 295px;">
+            <div class="offcanvas-header" style="background: linear-gradient(90deg, #87e4ea 0%, #a8f0c6 100%);">
+                <h5 class="offcanvas-title fw-bold text-dark">
+                    <i class="bi bi-sliders me-1"></i> Opciones CicloTrack
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <div class="small fw-bold text-muted text-uppercase mb-2">Navegación</div>
+                <a href="{% url 'mapa_principal' %}" class="option-list-item">
+                    <i class="bi bi-map-fill"></i> Mapa Principal
+                </a>
+                <a href="{% url 'tracking_activo' %}" class="option-list-item">
+                    <i class="bi bi-speedometer2"></i> Seguimiento Activo / Cadencia
+                </a>
+                <a href="{% url 'historial' %}" class="option-list-item">
+                    <i class="bi bi-clock-history"></i> Historial de Recorridos
+                </a>
+                {% if request.user.is_staff %}
+                <a href="{% url 'panel_admin' %}" class="option-list-item">
+                    <i class="bi bi-shield-lock-fill"></i> Panel Administrador
+                </a>
+                {% endif %}
+
+                <div class="small fw-bold text-muted text-uppercase mt-2 mb-2">Ajustes de Mapa y GPS</div>
+                <button type="button" class="option-list-item" onclick="usarGPSReal()" data-bs-dismiss="offcanvas">
+                    <i class="bi bi-geo-alt-fill"></i> Calibrar GPS Alta Precisión
+                </button>
+                <button type="button" class="option-list-item" onclick="restaurarSantiago()" data-bs-dismiss="offcanvas">
+                    <i class="bi bi-compass"></i> Centrar en Santiago Centro
+                </button>
+                <button type="button" class="option-list-item" onclick="abrirModalNuevoLugar()" data-bs-dismiss="offcanvas">
+                    <i class="bi bi-bookmark-plus-fill"></i> Registrar Nuevo Sitio
+                </button>
+                <button type="button" class="option-list-item" onclick="borrarAlertasComunitarias()" data-bs-dismiss="offcanvas">
+                    <i class="bi bi-exclamation-octagon"></i> Limpiar Alertas del Mapa
+                </button>
+
+                <div class="mt-auto pt-3 border-top">
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 fw-bold rounded-pill">
+                        <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 2. PANEL INFERIOR: PERFIL DEL USUARIO (Círculo Naranjo)   -->
+        <!-- ========================================================= -->
+        <div class="offcanvas offcanvas-bottom" tabindex="-1" id="panelPerfil" style="height: 76%; border-top-left-radius: 26px; border-top-right-radius: 26px;">
+            <div class="offcanvas-header pb-2" style="background: linear-gradient(90deg, #87e4ea 0%, #a8f0c6 100%);">
+                <h6 class="offcanvas-title fw-bold text-dark">
+                    <i class="bi bi-person-circle me-1"></i> Perfil del Ciclista
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <!-- Datos de registro del usuario en Django -->
+                <div class="p-3 bg-light rounded-4 mb-3 border">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle bg-info text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-sm" style="width: 48px; height: 48px; font-size: 1.25rem;">
+                            {{ request.user.username|slice:":1"|upper|default:"C" }}
+                        </div>
+                        <div style="overflow: hidden; flex: 1;">
+                            <div class="fw-bold text-dark fs-6 text-truncate">{{ request.user.username|default:"Ciclista Urbano" }}</div>
+                            <div class="small text-muted text-truncate"><i class="bi bi-envelope me-1"></i>{{ request.user.email|default:"ciclista@ciclotrack.cl" }}</div>
+                            <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                                <i class="bi bi-calendar-check me-1"></i>Registrado: {{ request.user.date_joined|date:"d M Y"|default:"Activo" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Estadísticas acumuladas -->
+                <div class="small fw-bold text-muted text-uppercase mb-2">Resumen de Actividad</div>
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col-4">
+                        <div class="p-2 border rounded-3 bg-white">
+                            <div class="fw-bold text-primary" id="stat-km">0.0</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Km totales</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded-3 bg-white">
+                            <div class="fw-bold text-success" id="stat-viajes">0</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Viajes</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 border rounded-3 bg-white">
+                            <div class="fw-bold text-info" id="stat-co2">0.0</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">kg CO₂</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sitios guardados con botón directo "Ruta" -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-muted text-uppercase">Mis Sitios Guardados</span>
+                    <button type="button" class="btn btn-sm btn-success py-0 px-2 rounded-pill fw-bold" style="font-size: 0.74rem;" data-bs-dismiss="offcanvas" onclick="abrirModalNuevoLugar()">
+                        + Nuevo sitio
+                    </button>
+                </div>
+                <div id="lista-lugares-perfil" class="mb-3"></div>
+
+                <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 mt-auto fw-bold rounded-pill">
+                    <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+                </a>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 3. PANEL INFERIOR: REGISTRAR UN SITIO FAVORITO            -->
+        <!-- ========================================================= -->
+        <div class="offcanvas offcanvas-bottom" tabindex="-1" id="panelGuardarLugar" style="height: 64%; border-top-left-radius: 24px; border-top-right-radius: 24px;">
+            <div class="offcanvas-header pb-2">
+                <h6 class="offcanvas-title fw-bold text-dark"><i class="bi bi-bookmark-star-fill text-warning me-1"></i> Registrar Sitio Favorito</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body pt-1">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Nombre del sitio</label>
+                    <input type="text" id="fav-nombre" class="form-control form-control-sm" placeholder="Ej: Casa, Trabajo, Universidad, Taller...">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-bold text-muted mb-1">Ícono</label>
+                    <div class="d-flex gap-2 flex-wrap" id="selector-iconos-fav">
+                        <button type="button" class="btn btn-sm btn-outline-secondary active" onclick="elegirIconoFav(this, '🏠')">🏠 Casa</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="elegirIconoFav(this, '💼')">💼 Trabajo</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="elegirIconoFav(this, '🎓')">🎓 Estudio</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="elegirIconoFav(this, '⭐')">⭐ Otro</button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted mb-1">Dirección</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="fav-direccion" class="form-control" placeholder="Ej: Avda. Siempre Viva 742, Santiago">
+                        <button class="btn btn-outline-primary" type="button" onclick="usarUbicacionActualParaFav()" title="Usar punto actual del mapa">
+                            <i class="bi bi-geo-alt"></i> Punto actual
+                        </button>
+                    </div>
+                    <div id="fav-estado" class="form-text text-primary small"></div>
+                </div>
+
+                <button type="button" class="btn btn-success w-100 fw-bold rounded-pill" onclick="guardarNuevoLugarFavorito()">
+                    <i class="bi bi-check-lg me-1"></i> Guardar Sitio
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- 4. PANEL INFERIOR: REPORTES COMUNITARIOS                  -->
+        <!-- ========================================================= -->
+        <div class="offcanvas offcanvas-bottom" tabindex="-1" id="panelReportes" style="height: 48%; border-top-left-radius: 24px; border-top-right-radius: 24px;">
+            <div class="offcanvas-header pb-2">
+                <h6 class="offcanvas-title fw-bold text-dark"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Reportar en tu ubicación</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body pt-1">
+                <p class="small text-muted mb-2">El marcador quedará guardado en tu posición actual del mapa:</p>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button type="button" class="btn btn-outline-danger w-100 py-2 text-start small fw-semibold" data-bs-dismiss="offcanvas" onclick="agregarReporte('Ciclovía bloqueada', '🚗')">
+                            🚗 Ciclovía bloqueada
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-outline-warning text-dark w-100 py-2 text-start small fw-semibold" data-bs-dismiss="offcanvas" onclick="agregarReporte('Bache o pavimento malo', '⚠️')">
+                            ⚠️ Bache / peligro
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-outline-secondary w-100 py-2 text-start small fw-semibold" data-bs-dismiss="offcanvas" onclick="agregarReporte('Poca iluminación', '🌑')">
+                            🌑 Poca iluminación
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button type="button" class="btn btn-outline-success w-100 py-2 text-start small fw-semibold" data-bs-dismiss="offcanvas" onclick="agregarReporte('Taller / Bomba de aire', '🔧')">
+                            🔧 Taller / Aire bici
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts de Bootstrap 5.3 y Leaflet -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const USER_STORAGE_SUFFIX = "{{ request.user.id|default:'local' }}";
+        const KEY_LUGARES = `ciclotrack_lugares_${USER_STORAGE_SUFFIX}`;
+        const KEY_HISTORIAL = `ciclotrack_historial_${USER_STORAGE_SUFFIX}`;
+
+        // ==========================================
+        // 1. INICIALIZACIÓN DEL MAPA Y GPS
+        // ==========================================
+        const santiagoCentro = [-33.4435, -70.6480];
+        let ubicacionUsuario = [...santiagoCentro];
+
+        const map = L.map('map', { zoomControl: false }).setView(ubicacionUsuario, 14);
+
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles © Esri',
+            maxZoom: 19
+        }).addTo(map);
+
+        map.setMaxBounds(L.latLngBounds([-56.5, -76.0], [-17.5, -66.0]));
+        map.setMinZoom(5);
+
+        const iconoUbicacion = L.divIcon({
+            className: 'custom-user-marker',
+            html: `
+                <div style="position: relative; display: flex; flex-direction: column; align-items: center;">
+                    <div class="user-location-label" style="margin-bottom: 6px;">Tu ubicación</div>
+                    <div style="width: 28px; height: 28px; background: rgba(25, 118, 210, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <div style="width: 14px; height: 14px; background: #1976d2; border: 2.5px solid #ffffff; border-radius: 50%; box-shadow: 0 0 6px rgba(0,0,0,0.3);"></div>
+                    </div>
+                </div>
+            `,
+            iconSize: [100, 60],
+            iconAnchor: [50, 46]
+        });
+
+        const marcadorUsuario = L.marker(ubicacionUsuario, { icon: iconoUbicacion }).addTo(map);
+
+        const opcionesGPS = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
+
+        function actualizarPosicionExacta(pos) {
+            ubicacionUsuario = [pos.coords.latitude, pos.coords.longitude];
+            marcadorUsuario.setLatLng(ubicacionUsuario);
+            map.setView(ubicacionUsuario, 16, { animate: true });
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(actualizarPosicionExacta, () => {}, opcionesGPS);
+        }
+
+        map.on('click', (e) => {
+            document.getElementById('lista-autocompletado').style.display = 'none';
+            if (!viajeActivo) {
+                ubicacionUsuario = [e.latlng.lat, e.latlng.lng];
+                marcadorUsuario.setLatLng(ubicacionUsuario);
+            }
+        });
+
+        function centrarUbicacion() {
+            map.setView(ubicacionUsuario, 16, { animate: true });
+        }
+
+        function restaurarSantiago() {
+            ubicacionUsuario = [...santiagoCentro];
+            marcadorUsuario.setLatLng(ubicacionUsuario);
+            centrarUbicacion();
+        }
+
+        function usarGPSReal() {
+            if (!navigator.geolocation) return alert("Tu navegador no soporta geolocalización.");
+            navigator.geolocation.getCurrentPosition(
+                actualizarPosicionExacta,
+                () => alert("No se pudo obtener GPS. Haz clic en el mapa para ajustar tu ubicación."),
+                opcionesGPS
+            );
+        }
+
+        // ==========================================
+        // 2. SITIOS GUARDADOS (CON BOTÓN DIRECTO "RUTA")
+        // ==========================================
+        let iconoFavSeleccionado = '🏠';
+        let coordsTemporalesFav = null;
+        let destinoActualCoords = null;
+        const capaMarcadoresFavoritos = L.layerGroup().addTo(map);
+
+        function obtenerLugaresGuardados() {
+            return JSON.parse(localStorage.getItem(KEY_LUGARES) || '[]');
+        }
+
+        function renderizarBarraFavoritos() {
+            const lugares = obtenerLugaresGuardados();
+            const barra = document.getElementById('barra-lugares-guardados');
+            capaMarcadoresFavoritos.clearLayers();
+
+            const chipsHTML = lugares.map((lugar, idx) => {
+                const pinFav = L.divIcon({
+                    className: 'fav-pin',
+                    html: `<div style="background:#fff; border:2px solid #169c9e; border-radius:12px; padding:2px 7px; font-size:11px; font-weight:700; color:#1b365d; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,0.2);">${lugar.icono} ${lugar.nombre}</div>`,
+                    iconSize: [80, 24],
+                    iconAnchor: [40, 12]
+                });
+
+                L.marker([lugar.lat, lugar.lon], { icon: pinFav })
+                    .addTo(capaMarcadoresFavoritos)
+                    .bindPopup(`
+                        <div style="min-width:140px;">
+                            <strong>${lugar.icono} ${lugar.nombre}</strong><br>
+                            <small class="text-muted">${lugar.direccion}</small><br>
+                            <button type="button" class="btn btn-sm btn-info text-white fw-bold w-100 mt-2 py-1" onclick="irALugarGuardado(${idx})">
+                                <i class="bi bi-sign-turn-right-fill"></i> Ruta hasta aquí
+                            </button>
+                        </div>
+                    `);
+
+                return `
+                    <button type="button" class="place-chip" onclick="irALugarGuardado(${idx})" title="Calcular ruta a ${lugar.nombre}">
+                        <span>${lugar.icono}</span>
+                        <span>${lugar.nombre}</span>
+                    </button>
+                `;
+            }).join('');
+
+            barra.innerHTML = chipsHTML + `
+                <button type="button" class="place-chip add-chip" onclick="abrirModalNuevoLugar()">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Guardar sitio</span>
+                </button>
+            `;
+        }
+
+        function irALugarGuardado(idx) {
+            const lugares = obtenerLugaresGuardados();
+            const lugar = lugares[idx];
+            if (!lugar) return;
+            map.closePopup();
+            document.getElementById('input-destino').value = `${lugar.icono} ${lugar.nombre}`;
+            calcularRutasAlternativas(`${lugar.icono} ${lugar.nombre} (${lugar.direccion})`, lugar.lat, lugar.lon);
+        }
+
+        function elegirIconoFav(btn, icono) {
+            iconoFavSeleccionado = icono;
+            document.querySelectorAll('#selector-iconos-fav button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function abrirModalNuevoLugar() {
+            coordsTemporalesFav = null;
+            document.getElementById('fav-nombre').value = '';
+            document.getElementById('fav-direccion').value = '';
+            document.getElementById('fav-estado').textContent = '';
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('panelGuardarLugar'));
+            offcanvas.show();
+        }
+
+        function abrirModalGuardarDestino() {
+            coordsTemporalesFav = destinoActualCoords ? [...destinoActualCoords] : null;
+            document.getElementById('fav-nombre').value = '';
+            document.getElementById('fav-direccion').value = destinoActualNombre;
+            document.getElementById('fav-estado').textContent = 'Coordenadas listas desde tu búsqueda actual.';
+            const offcanvas = new bootstrap.Offcanvas(document.getElementById('panelGuardarLugar'));
+            offcanvas.show();
+        }
+
+        function usarUbicacionActualParaFav() {
+            coordsTemporalesFav = [...ubicacionUsuario];
+            document.getElementById('fav-direccion').value = `Punto en mapa (${ubicacionUsuario[0].toFixed(4)}, ${ubicacionUsuario[1].toFixed(4)})`;
+            document.getElementById('fav-estado').textContent = 'Se guardará tu ubicación exacta actual.';
+        }
+
+        async function guardarNuevoLugarFavorito() {
+            const nombre = document.getElementById('fav-nombre').value.trim();
+            const direccion = document.getElementById('fav-direccion').value.trim();
+            const estadoEl = document.getElementById('fav-estado');
+
+            if (!nombre) {
+                estadoEl.textContent = 'Escribe un nombre para este sitio (ej: Casa, Trabajo).';
+                return;
+            }
+            if (!direccion) {
+                estadoEl.textContent = 'Escribe una dirección o usa el punto actual.';
+                return;
+            }
+
+            let latFinal, lonFinal;
+
+            if (coordsTemporalesFav) {
+                [latFinal, lonFinal] = coordsTemporalesFav;
+            } else {
+                estadoEl.textContent = 'Buscando coordenadas de la dirección...';
+                try {
+                    const [origLat, origLon] = ubicacionUsuario;
+                    const viewbox = `${origLon - 0.15},${origLat + 0.15},${origLon + 0.15},${origLat - 0.15}`;
+                    const urlGeo = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(direccion + ', Chile')}&limit=1&countrycodes=cl&viewbox=${viewbox}`;
+                    const resp = await fetch(urlGeo);
+                    const res = await resp.json();
+
+                    if (!res.length) {
+                        estadoEl.textContent = 'No se encontró esa calle. Agrega la comuna o usa "Punto actual".';
+                        return;
+                    }
+                    latFinal = parseFloat(res[0].lat);
+                    lonFinal = parseFloat(res[0].lon);
+                } catch (e) {
+                    estadoEl.textContent = 'Error de conexión al buscar la dirección.';
+                    return;
+                }
+            }
+
+            const lugares = obtenerLugaresGuardados();
+            lugares.push({
+                nombre,
+                icono: iconoFavSeleccionado,
+                direccion,
+                lat: latFinal,
+                lon: lonFinal
+            });
+            localStorage.setItem(KEY_LUGARES, JSON.stringify(lugares));
+
+            renderizarBarraFavoritos();
+            renderizarListaLugaresEnPerfil();
+
+            const modalEl = document.getElementById('panelGuardarLugar');
+            bootstrap.Offcanvas.getInstance(modalEl)?.hide();
+        }
+
+        function eliminarLugarFavorito(idx) {
+            const lugares = obtenerLugaresGuardados();
+            lugares.splice(idx, 1);
+            localStorage.setItem(KEY_LUGARES, JSON.stringify(lugares));
+            renderizarBarraFavoritos();
+            renderizarListaLugaresEnPerfil();
+        }
+
+        function renderizarListaLugaresEnPerfil() {
+            const lugares = obtenerLugaresGuardados();
+            const contenedor = document.getElementById('lista-lugares-perfil');
+            if (!lugares.length) {
+                contenedor.innerHTML = `<div class="small text-muted p-2 border rounded-3 bg-light text-center">Aún no registras sitios. Pulsa <strong>+ Nuevo sitio</strong> para guardar tu Casa o Trabajo.</div>`;
+                return;
+            }
+            contenedor.innerHTML = lugares.map((l, idx) => `
+                <div class="d-flex justify-content-between align-items-center p-2 border rounded-3 mb-2 bg-light gap-1">
+                    <div style="overflow:hidden; flex:1;">
+                        <div class="fw-bold small text-dark text-truncate">${l.icono} ${l.nombre}</div>
+                        <div class="text-muted text-truncate" style="font-size:0.71rem;">${l.direccion}</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="btn btn-sm btn-info text-white fw-bold px-2 py-1 rounded-pill" style="font-size:0.72rem;" data-bs-dismiss="offcanvas" onclick="irALugarGuardado(${idx})" title="Calcular ruta desde tu ubicación">
+                            <i class="bi bi-sign-turn-right-fill"></i> Ruta
+                        </button>
+                        <button type="button" class="btn btn-sm text-danger p-1" onclick="eliminarLugarFavorito(${idx})" title="Eliminar sitio">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 3. AUTOCOMPLETADO EN VIVO (DEBOUNCE)
+        // ==========================================
+        let timerAuto = null;
+        function manejarAutocompletado() {
+            clearTimeout(timerAuto);
+            const texto = document.getElementById('input-destino').value.trim();
+            const listaEl = document.getElementById('lista-autocompletado');
+
+            if (texto.length < 3) {
+                listaEl.style.display = 'none';
+                return;
+            }
+
+            timerAuto = setTimeout(async () => {
+                try {
+                    const [lat, lon] = ubicacionUsuario;
+                    const viewbox = `${lon - 0.15},${lat + 0.15},${lon + 0.15},${lat - 0.15}`;
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto + ', Chile')}&limit=4&countrycodes=cl&viewbox=${viewbox}`;
+                    const res = await fetch(url);
+                    const datos = await res.json();
+
+                    if (!datos.length) {
+                        listaEl.style.display = 'none';
+                        return;
+                    }
+
+                    listaEl.innerHTML = datos.map(item => {
+                        const nombreCorto = item.display_name.split(',').slice(0, 3).join(',');
+                        return `
+                            <div class="autocomplete-item" onclick="seleccionarSugerencia('${nombreCorto.replace(/'/g, "\\'")}', ${item.lat}, ${item.lon})">
+                                <i class="bi bi-geo-alt-fill text-info"></i>
+                                <span class="text-truncate">${nombreCorto}</span>
+                            </div>
+                        `;
+                    }).join('');
+                    listaEl.style.display = 'block';
+                } catch (e) {
+                    listaEl.style.display = 'none';
+                }
+            }, 400);
+        }
+
+        function seleccionarSugerencia(nombre, lat, lon) {
+            document.getElementById('input-destino').value = nombre;
+            document.getElementById('lista-autocompletado').style.display = 'none';
+            calcularRutasAlternativas(nombre, parseFloat(lat), parseFloat(lon));
+        }
+
+        // ==========================================
+        // 4. RUTAS ALTERNATIVAS (SEGURA VS. DIRECTA)
+        // ==========================================
+        let rutasDisponibles = [];
+        let indiceRutaElegida = 0;
+        let capasRutas = [];
+        let marcadorDestino = null;
+        let destinoActualNombre = "";
+
+        async function buscarYRutear() {
+            document.getElementById('lista-autocompletado').style.display = 'none';
+            const texto = document.getElementById('input-destino').value.trim();
+            if (!texto) return document.getElementById('input-destino').focus();
+
+            const lugares = obtenerLugaresGuardados();
+            const favorito = lugares.find(l => l.nombre.toLowerCase() === texto.toLowerCase());
+            if (favorito) {
+                calcularRutasAlternativas(`${favorito.icono} ${favorito.nombre} (${favorito.direccion})`, favorito.lat, favorito.lon);
+                return;
+            }
+
+            mostrarTarjetaEstado(`Buscando "${texto}"...`, "Localizando dirección...");
+
+            try {
+                const [origLat, origLon] = ubicacionUsuario;
+                const viewbox = `${origLon - 0.15},${origLat + 0.15},${origLon + 0.15},${origLat - 0.15}`;
+                const urlGeo = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto + ', Chile')}&limit=1&countrycodes=cl&viewbox=${viewbox}`;
+                const respGeo = await fetch(urlGeo);
+                const lugaresGeo = await respGeo.json();
+
+                if (!lugaresGeo.length) {
+                    mostrarTarjetaEstado("Dirección no encontrada", "Agrega número y comuna (ej: Pajaritos 1500, Maipú)");
+                    return;
+                }
+
+                const destLat = parseFloat(lugaresGeo[0].lat);
+                const destLon = parseFloat(lugaresGeo[0].lon);
+                const nombreCorto = lugaresGeo[0].display_name.split(',').slice(0, 2).join(',');
+
+                calcularRutasAlternativas(nombreCorto, destLat, destLon);
+            } catch (e) {
+                mostrarTarjetaEstado("Error de conexión", "Revisa tu conexión a internet.");
+            }
+        }
+
+        async function calcularRutasAlternativas(nombreCorto, destLat, destLon) {
+            destinoActualNombre = nombreCorto;
+            destinoActualCoords = [destLat, destLon];
+            mostrarTarjetaEstado(`Hacia ${nombreCorto}`, "Trazando rutas ciclistas...");
+
+            const btnTracking = document.getElementById('btn-ir-tracking-django');
+            if (btnTracking) {
+                btnTracking.href = `{% url 'tracking_activo' %}?destino=${encodeURIComponent(nombreCorto)}`;
+            }
+
+            const [origLat, origLon] = ubicacionUsuario;
+            const urlRuta = `https://router.project-osrm.org/route/v1/bike/${origLon},${origLat};${destLon},${destLat}?overview=full&geometries=geojson&alternatives=true`;
+            const respRuta = await fetch(urlRuta);
+            const dataRuta = await respRuta.json();
+
+            if (dataRuta.code !== 'Ok' || !dataRuta.routes.length) {
+                mostrarTarjetaEstado(nombreCorto, "No hay ruta disponible entre estos puntos.");
+                return;
+            }
+
+            rutasDisponibles = dataRuta.routes.slice(0, 2).map((r, idx) => ({
+                etiqueta: idx === 0 ? "Ruta Recomendada" : "Alternativa",
+                coords: r.geometry.coordinates.map(c => [c[1], c[0]]),
+                km: (r.distance / 1000).toFixed(1),
+                minutos: Math.max(1, Math.round((r.distance / 1000) / 17 * 60))
+            }));
+
+            if (marcadorDestino) map.removeLayer(marcadorDestino);
+            marcadorDestino = L.marker([destLat, destLon])
+                .addTo(map)
+                .bindPopup(`<strong>Destino:</strong> ${nombreCorto}`)
+                .openPopup();
+
+            document.getElementById('btn-guardar-destino').style.display = 'inline-block';
+            seleccionarRutaIndice(0);
+        }
+
+        function seleccionarRutaIndice(idx) {
+            indiceRutaElegida = idx;
+            capasRutas.forEach(c => map.removeLayer(c));
+            capasRutas = [];
+
+            rutasDisponibles.forEach((ruta, i) => {
+                if (i !== idx) {
+                    const polyAlt = L.polyline(ruta.coords, {
+                        color: '#90a4ae',
+                        weight: 5,
+                        opacity: 0.7,
+                        dashArray: '8, 8'
+                    }).addTo(map).on('click', () => seleccionarRutaIndice(i));
+                    capasRutas.push(polyAlt);
+                }
+            });
+
+            const elegida = rutasDisponibles[idx];
+            const polyPrincipal = L.polyline(elegida.coords, {
+                color: '#169c9e',
+                weight: 6,
+                opacity: 0.95
+            }).addTo(map);
+            capasRutas.push(polyPrincipal);
+
+            map.fitBounds(polyPrincipal.getBounds(), { padding: [65, 65] });
+
+            document.getElementById('ruta-titulo').textContent = `Hacia ${destinoActualNombre}`;
+            document.getElementById('ruta-detalle').textContent = `${elegida.km} km · ~${elegida.minutos} min en bicicleta`;
+
+            const altEl = document.getElementById('selector-alternativas');
+            if (rutasDisponibles.length > 1) {
+                altEl.style.setProperty('display', 'flex', 'important');
+                altEl.innerHTML = rutasDisponibles.map((r, i) => `
+                    <button type="button" class="route-pill-btn ${i === idx ? 'active' : ''}" onclick="seleccionarRutaIndice(${i})">
+                        ${r.etiqueta} (${r.km} km)
+                    </button>
+                `).join('');
+            } else {
+                altEl.style.setProperty('display', 'none', 'important');
+            }
+
+            document.getElementById('botones-navegacion').style.setProperty('display', 'flex', 'important');
+        }
+
+        function mostrarTarjetaEstado(titulo, detalle) {
+            document.getElementById('ruta-titulo').textContent = titulo;
+            document.getElementById('ruta-detalle').textContent = detalle;
+            document.getElementById('tarjeta-ruta').classList.add('visible');
+        }
+
+        function limpiarRuta() {
+            if (viajeActivo) finalizarNavegacion(false);
+            capasRutas.forEach(c => map.removeLayer(c));
+            capasRutas = [];
+            if (marcadorDestino) { map.removeLayer(marcadorDestino); marcadorDestino = null; }
+            document.getElementById('tarjeta-ruta').classList.remove('visible');
+            document.getElementById('btn-guardar-destino').style.display = 'none';
+            document.getElementById('botones-navegacion').style.setProperty('display', 'none', 'important');
+            document.getElementById('selector-alternativas').style.setProperty('display', 'none', 'important');
+            document.getElementById('input-destino').value = '';
+        }
+
+        // ==========================================
+        // 5. NAVEGACIÓN EN VIVO Y SIMULADOR
+        // ==========================================
+        let viajeActivo = false;
+        let watchIdGPS = null;
+        let intervaloSimulacion = null;
+        let intervaloCronometro = null;
+        let segundosViaje = 0;
+
+        function iniciarNavegacion(modoSimulado) {
+            if (!rutasDisponibles.length) return;
+            viajeActivo = true;
+            segundosViaje = 0;
+            const ruta = rutasDisponibles[indiceRutaElegida];
+
+            document.getElementById('btn-guardar-destino').style.display = 'none';
+            document.getElementById('selector-alternativas').style.setProperty('display', 'none', 'important');
+            document.getElementById('panel-telemetria').style.setProperty('display', 'flex', 'important');
+            document.getElementById('btn-iniciar-viaje').style.display = 'none';
+            document.getElementById('btn-simular-viaje').style.display = 'none';
+            document.getElementById('btn-ir-tracking-django').style.display = 'none';
+            document.getElementById('btn-detener-viaje').style.display = 'block';
+            document.getElementById('tel-restante').textContent = `${ruta.km} km`;
+
+            intervaloCronometro = setInterval(() => {
+                segundosViaje++;
+                const mins = String(Math.floor(segundosViaje / 60)).padStart(2, '0');
+                const secs = String(segundosViaje % 60).padStart(2, '0');
+                document.getElementById('tel-tiempo').textContent = `${mins}:${secs}`;
+            }, 1000);
+
+            if (modoSimulado) {
+                let paso = 0;
+                const totalPasos = ruta.coords.length;
+                document.getElementById('tel-velocidad').textContent = "18 km/h";
+
+                intervaloSimulacion = setInterval(() => {
+                    paso += Math.max(1, Math.floor(totalPasos / 40));
+                    if (paso >= totalPasos - 1) {
+                        ubicacionUsuario = ruta.coords[totalPasos - 1];
+                        marcadorUsuario.setLatLng(ubicacionUsuario);
+                        map.setView(ubicacionUsuario, 16);
+                        alert(`¡Llegaste a ${destinoActualNombre}! Viaje guardado en tus estadísticas.`);
+                        finalizarNavegacion(true);
+                        return;
+                    }
+                    ubicacionUsuario = ruta.coords[paso];
+                    marcadorUsuario.setLatLng(ubicacionUsuario);
+                    map.panTo(ubicacionUsuario);
+
+                    const porcentajeRestante = 1 - (paso / totalPasos);
+                    document.getElementById('tel-restante').textContent = `${(ruta.km * porcentajeRestante).toFixed(1)} km`;
+                }, 500);
+            } else {
+                if (navigator.geolocation) {
+                    watchIdGPS = navigator.geolocation.watchPosition((pos) => {
+                        ubicacionUsuario = [pos.coords.latitude, pos.coords.longitude];
+                        marcadorUsuario.setLatLng(ubicacionUsuario);
+                        map.panTo(ubicacionUsuario);
+                        const velKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 15;
+                        document.getElementById('tel-velocidad').textContent = `${velKmh} km/h`;
+                    }, () => {}, opcionesGPS);
+                }
+            }
+        }
+
+        function finalizarNavegacion(guardar) {
+            viajeActivo = false;
+            clearInterval(intervaloCronometro);
+            clearInterval(intervaloSimulacion);
+            if (watchIdGPS !== null) {
+                navigator.geolocation.clearWatch(watchIdGPS);
+                watchIdGPS = null;
+            }
+
+            if (guardar && rutasDisponibles.length) {
+                const ruta = rutasDisponibles[indiceRutaElegida];
+                guardarViajeCompletado(destinoActualNombre, parseFloat(ruta.km), ruta.minutos);
+            }
+
+            document.getElementById('panel-telemetria').style.setProperty('display', 'none', 'important');
+            document.getElementById('btn-iniciar-viaje').style.display = 'block';
+            document.getElementById('btn-simular-viaje').style.display = 'block';
+            document.getElementById('btn-ir-tracking-django').style.display = 'inline-block';
+            document.getElementById('btn-detener-viaje').style.display = 'none';
+            document.getElementById('tel-velocidad').textContent = "0 km/h";
+            document.getElementById('tel-tiempo').textContent = "00:00";
+        }
+
+        // ==========================================
+        // 6. REPORTES COMUNITARIOS Y ESTADÍSTICAS
+        // ==========================================
+        const capaAlertas = L.layerGroup().addTo(map);
+
+        function cargarAlertasGuardadas() {
+            capaAlertas.clearLayers();
+            const alertas = JSON.parse(localStorage.getItem('ciclotrack_alertas') || '[]');
+            alertas.forEach(a => {
+                const iconoAlerta = L.divIcon({
+                    className: 'custom-alert-marker',
+                    html: `<div style="background:#fff; border:2px solid #ff9800; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 6px rgba(0,0,0,0.25);">${a.emoji}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+                L.marker([a.lat, a.lon], { icon: iconoAlerta })
+                    .addTo(capaAlertas)
+                    .bindPopup(`<strong>${a.emoji} ${a.tipo}</strong><br><small class="text-muted">Reportado: ${a.fecha}</small>`);
+            });
+        }
+
+        function agregarReporte(tipo, emoji) {
+            const alertas = JSON.parse(localStorage.getItem('ciclotrack_alertas') || '[]');
+            const ahora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            alertas.push({
+                lat: ubicacionUsuario[0],
+                lon: ubicacionUsuario[1],
+                tipo,
+                emoji,
+                fecha: `Hoy ${ahora}`
+            });
+            localStorage.setItem('ciclotrack_alertas', JSON.stringify(alertas));
+            cargarAlertasGuardadas();
+        }
+
+        function borrarAlertasComunitarias() {
+            localStorage.removeItem('ciclotrack_alertas');
+            capaAlertas.clearLayers();
+        }
+
+        function guardarViajeCompletado(destino, km, minutos) {
+            const historial = JSON.parse(localStorage.getItem(KEY_HISTORIAL) || '[]');
+            historial.unshift({
+                destino,
+                km,
+                minutos,
+                fecha: new Date().toLocaleDateString()
+            });
+            localStorage.setItem(KEY_HISTORIAL, JSON.stringify(historial.slice(0, 20)));
+            actualizarEstadisticasPerfil();
+        }
+
+        function actualizarEstadisticasPerfil() {
+            const historial = JSON.parse(localStorage.getItem(KEY_HISTORIAL) || '[]');
+            const totalKm = historial.reduce((acc, item) => acc + (parseFloat(item.km) || 0), 0);
+            const co2Ahorrado = totalKm * 0.21;
+
+            document.getElementById('stat-km').textContent = totalKm.toFixed(1);
+            document.getElementById('stat-viajes').textContent = historial.length;
+            document.getElementById('stat-co2').textContent = co2Ahorrado.toFixed(1);
+        }
+
+        // Inicializar datos al cargar
+        renderizarBarraFavoritos();
+        renderizarListaLugaresEnPerfil();
+        cargarAlertasGuardadas();
+        actualizarEstadisticasPerfil();
+    </script>
+</body>
+</html>
